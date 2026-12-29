@@ -1,0 +1,5 @@
+{
+  "name": "english-helper",
+  "owner": { "name": "Bogdan Modin-Glazkov" },
+  "plugins": [{ "name": "english-helper", "source": "./" }]
+}

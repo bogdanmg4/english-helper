@@ -14,6 +14,14 @@ export type Day = { own: number; helped: number; ru: number }
 
 export type Fix = { corrected: string; rule: string }
 
+export type Kind = 'article' | 'preposition' | 'verb' | 'number' | 'order' | 'word' | 'spelling' | 'american' | 'other'
+
+/** The checks of prompts written without a ready translation: by day, how many, and the kind of each main mistake. */
+export type Checks = {
+  days: Record<string, { checked: number; mistakes: Partial<Record<Kind, number>> }>
+  latest: Partial<Record<Kind, Fix>>
+}
+
 declare module 'claude-code' {
   interface PluginState {
     'english-helper': { note: Note | null }

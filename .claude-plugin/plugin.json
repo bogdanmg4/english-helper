@@ -1,7 +1,7 @@
 {
   "name": "english-helper",
-  "version": "0.1.0",
-  "description": "Helps Russian speakers write prompts in British English: hints for the Russian words of an English prompt, a translation of a Russian one on Tab, corrections after sending",
+  "version": "0.2.0",
+  "description": "Helps Russian speakers write prompts in British English: hints for the Russian words of an English prompt, a translation of a Russian one on Tab, corrections after sending, a report of the mistakes you make most",
   "author": { "name": "Bogdan Modin-Glazkov" },
   "repository": "https://github.com/bogdanmg4/english-helper",
   "license": "MIT",

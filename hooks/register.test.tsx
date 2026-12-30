@@ -432,6 +432,19 @@ test('/english reports the share by week, the words and the corrections', async 
     },
     words: { прогон: { en: 'run', seen: 4 }, цвет: { en: 'colour', seen: 0 } },
     fixes: [{ corrected: 'merge the linter', rule: 'нужен артикль the' }],
+    checks: {
+      days: {
+        '2026-11-01': { checked: 9, mistakes: { spelling: 9 } }, // more than four weeks ago
+        '2026-12-07': { checked: 1, mistakes: {} },
+        '2026-12-13': { checked: 1, mistakes: { american: 1 } },
+        '2026-12-14': { checked: 5, mistakes: { article: 3, preposition: 1 } },
+      },
+      latest: {
+        article: { corrected: 'merge the linter', rule: 'нужен артикль the' },
+        preposition: { corrected: 'wait for the build', rule: 'wait for' },
+        american: { corrected: 'the colour', rule: 'брит. colour, амер. color' },
+      },
+    },
   })
 
   const { text } = await $.command.run({
@@ -442,9 +455,18 @@ test('/english reports the share by week, the words and the corrections', async 
   })
   expect(text).toBe(
     [
-      'Week of     Prompts  In English  On your own',
-      '2026-12-07       10      30%            20%',
-      '2026-12-14        4      75%            75%',
+      'your prompts by week',
+      'Week of     Prompts  In English  On your own  With a mistake',
+      '2026-12-07       10      30%            20%             50%',
+      '2026-12-14        4      75%            75%             80%',
+      '',
+      'Your mistakes in the last 4 weeks:',
+      '  3  articles            merge the linter',
+      '  1  American forms      the colour',
+      '  1  prepositions        wait for the build',
+      '',
+      'Work on articles: 3 of 5 mistakes.',
+      '  the: ясно, о чём именно речь; a/an: один из многих или упомянут впервые; без артикля: мн. число и неисчисляемое, если речь о них вообще.',
       '',
       'Words you look up most:',
       '  4  прогон = run',
@@ -703,4 +725,40 @@ test('a path does not make a Russian prompt English', async ($, on) => {
   await s.clock.advance(2000)
   expect(await band($)).toMatch(/look at src/)
   expect(s.painted).toEqual([])
+})
+
+const WRONG = { hasMistake: true, corrected: 'merge the linter now', rule: 'нужен артикль the', kind: 'article' }
+
+test('mistakes are counted by kind, and three of a kind bring advice', async ($, on) => {
+  const s = await session($, on, prompt => (prompt.includes('linter') ? WRONG : { ...FINE, kind: 'none' }))
+
+  await enter($, s, 'start next steps')
+  await enter($, s, 'merge linter now')
+  await enter($, s, 'merge linter now')
+  expect(await report($)).toMatch(/2026-12-14 +3 +100% +100% +67%/)
+  expect(await report($)).toMatch(/2 {2}articles +merge the linter now/)
+  expect(await report($)).toMatch(/Too few mistakes/)
+
+  await enter($, s, 'merge linter now')
+  expect(await report($)).toMatch(/Work on articles: 3 of 3 mistakes\.\n {2}the: /)
+})
+
+test('the mistakes of a translation do not count as the person\'s', async ($, on) => {
+  const s = await session($, on, prompt => (prompt.startsWith('Draft') ? { en: 'merge linter now', words: [] } : WRONG))
+
+  await type($, 'влей линтер сейчас')
+  await s.clock.advance(2000)
+  await pressInsert($)
+  await enter($, s, 'merge linter now')
+  expect(await band($)).toMatch(/merge the linter now/) // shown all the same
+  expect(await report($)).not.toMatch(/articles/)
+})
+
+test('a correction that changes nothing is neither shown nor counted', async ($, on) => {
+  const s = await session($, on, () => ({ ...WRONG, corrected: 'Analyse the log.', kind: 'american' }))
+
+  await enter($, s, 'open the page. analyse the log')
+  expect(await band($)).toBe('engine')
+  expect(await report($)).toMatch(/2026-12-14 +1 +100% +100% +0%/)
+  expect(await report($)).not.toMatch(/American|Latest corrections/)
 })
